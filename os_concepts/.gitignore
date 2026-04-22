@@ -1,0 +1,21 @@
+# Binaries and executables
+*.o
+*.out
+*.exe
+a.out
+
+# IDE and editor files
+.vscode/
+.idea/
+*~
+*.swp
+
+# macOS specific
+.DS_Store
+
+# Windows specific
+Thumbs.db
+
+# Other temporary files
+*.bak
+*.tmp
