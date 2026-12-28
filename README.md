@@ -1,149 +1,68 @@
-# Operating Systems Concepts and Implementations
+# SystemsLab | Operating systems in C
 
-This repository contains C code examples demonstrating fundamental concepts and algorithms in Operating Systems. These examples were initially developed during my studies to deepen my understanding of OS principles. The code has been organized, de-duplicated, and refined for clarity and correctness, aiming to provide a valuable resource for students and enthusiasts.
+These 31 C programs grew out of my operating systems coursework. Some use real Linux processes, threads and pipes. Others calculate what would happen under simplified scheduling and resource allocation rules. Several examples deliberately illustrate mistakes.
 
-## Table of Contents
+Browse the [source guide](os_concepts/README.md) for every program, its inputs and known limitations.
 
-- [Project Structure](#project-structure)
-- [How to Compile and Run](#how-to-compile-and-run)
-  - [Prerequisites](#prerequisites)
-  - [General Compilation](#general-compilation)
-  - [Running Examples](#running-examples)
-- [Concepts Covered](#concepts-covered)
-- [License](#license)
-- [Author](#author)
-- [Acknowledgements](#acknowledgements)
+## Interactive CPU scheduling lab
 
-## Project Structure
+With Node.js 20 or newer, run the following from the repository root. The lab has no npm dependencies.
 
-The code examples are organized into thematic directories based on core OS concepts. Note that single files for a concept are placed directly in their category, while multiple related examples are grouped into subdirectories.
-
-```
-os_concepts/
-├── deadlock_management/
-│   └── bankers_algorithm.c          # Implementation of the Banker's Algorithm
-├── inter_process_communication/
-│   └── pipes/                       # Examples using pipes (unnamed and named FIFOs) for IPC
-│       ├── pipe.c                   # Bi-directional IPC using unnamed pipes
-│       ├── fifo_writer.c            # Writer process for a named pipe (FIFO)
-│       └── fifo_reader.c            # Reader process for a named pipe (FIFO)
-├── process_management/
-│   ├── exec_family.c                # Examples demonstrating exec() family of calls
-│   ├── fork_examples/               # Examples demonstrating fork() system calls
-│   │   ├── 1A.c                     # Parent with two children (arithmetic, file read)
-│   │   ├── 1B.c                     # Process ladder hierarchy
-│   │   ├── 1-fork.c                 # Basic fork() usage
-│   │   ├── 2-multiple-fork.c        # Effect of multiple fork() calls
-│   │   ├── 3-multiple-fork.c        # Selective fork() for complex trees
-│   │   ├── 4-multiple-fork.c        # Complex fork() tree with visualization
-│   │   ├── 5-async-fork.c           # Asynchronous execution after fork()
-│   │   └── 7-pid-process.c          # Demonstrates getpid() and getppid()
-│   └── wait_fork.c                  # Demonstrates wait() system calls
-├── scheduling/
-│   ├── cpu_scheduling/              # CPU scheduling algorithms
-│   │   ├── cpu_scheduling.c         # FCFS, SJF, Round Robin
-│   │   └── priority_scheduling.c    # Non-preemptive Priority Scheduling
-│   └── disk_scheduling/             # Disk scheduling algorithms
-│       └── disk_scheduling.c        # FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK
-├── synchronization/
-│   ├── dining_philosophers.c        # Solution to the Dining Philosophers Problem
-│   ├── mutex_examples/              # Demonstrations of race conditions and mutex solutions
-│   │   ├── 10multiplethreads.c      # Race condition and mutex resolution
-│   │   ├── 7race_conditions.c       # Classic race condition example
-│   │   ├── 8manual_lock.c           # Incorrect manual lock (illustrates flaws)
-│   │   └── 9mutex_intro.c           # Correct mutex usage
-│   ├── producer_consumer.c          # Solution to the Producer-Consumer Problem
-│   └── reader_writer/               # Solutions to the Readers-Writers Problem
-│       ├── reader_writer_readers_preference.c # Reader-preference solution
-│       └── reader_writer_writers_preference.c # Writer-preference solution
-└── thread_management/
-    ├── basic_threads/               # Fundamental thread creation and management
-    │   ├── 1-creating_thread.c      # Basic thread creation
-    │   ├── 2.c                      # Two threads with different tasks
-    │   ├── 3-creating_2_threads.c   # Creating and joining two threads
-    │   └── 4-delay_in_threads.c     # Concurrent execution with delays
-    ├── thread_passing_data.c        # How to safely pass data to threads
-    └── thread_returning_data.c      # How to safely return data from threads
+```sh
+node lab/server.mjs
 ```
 
-## How to Compile and Run
+Open [SystemsLab](http://127.0.0.1:5173/), [guided lessons](http://127.0.0.1:5173/#lessons) or the [playground](http://127.0.0.1:5173/#lab). Stop the server with Ctrl+C.
 
-### Prerequisites
+Try entering a word in the first simulation. Advance to the next event and then one tick. Disable preemption and repeat. Compare how long the editor waits. Each lesson has an article, practice with feedback and references. The browser stores completed practice and the last lesson locally.
 
-These examples are written in C and are intended to be compiled and run on a Unix-like environment. They were developed and tested primarily on **WSL (Windows Subsystem for Linux) with Ubuntu**.
+The playground models one logical CPU, integer time, one CPU burst per job and optional fixed switching costs. The separate process-state exercise demonstrates blocking. The browser uses a JavaScript model and links to the original C programs for comparison. It does not run arbitrary C or measure the host scheduler.
 
-You will need:
--   A C compiler (e.g., GCC).
--   `make` (optional, but recommended for larger projects).
+Run `node --test lab/engine.test.mjs` for the scheduler checks. See [lab notes](lab/README.md) for architecture and examples.
 
-To install GCC and make on Ubuntu/WSL:
+## First C experiment
+
+On Ubuntu or Ubuntu under WSL, install GCC with `sudo apt update && sudo apt install build-essential`. Run these commands from the repository root.
+
 ```bash
-sudo apt update
-sudo apt install build-essential
+gcc -std=gnu11 -Wall -Wextra os_concepts/scheduling/cpu_scheduling/cpu_scheduling.c -o cpu.out
+printf '3\n0 0 0\n8 1 1\n' | ./cpu.out
 ```
 
-### General Compilation
+Three jobs arrive together. The first needs eight units of CPU time. The others need one each. **How long does the second job have to wait before it first runs?**
 
-Most `.c` files can be compiled using GCC from your terminal.
+Look at P2's response time (RT). First come, first served makes it wait 8 units. Round Robin gives it a turn after 2. Shortest job first picks it immediately. Now change the arrivals to `0 1 1`. Can shortest job first interrupt a running job in this program?
 
-For single-file examples:
+## Explore
+
+| Question | Examples |
+| --- | --- |
+| Who gets the CPU or disk next? | [Scheduling](os_concepts/README.md#scheduling) |
+| Which process runs the next line? | [Processes](os_concepts/README.md#processes) |
+| How can separate processes exchange bytes? | [Pipes](os_concepts/README.md#pipes) |
+| How do workers share inputs and return results? | [Threads](os_concepts/README.md#threads) |
+| How can two increments lose an update? | [Synchronization](os_concepts/README.md#synchronization) |
+| Can every process finish with the resources available? | [Deadlock avoidance](os_concepts/README.md#deadlock-avoidance) |
+
+## Running other examples
+
+Compile one source file per executable. Include `-pthread` for threads and synchronization.
+
 ```bash
-gcc -o program_name source_file.c -pthread -lm
-```
--   `-o program_name`: Specifies the output executable name.
--   `source_file.c`: The C source file.
--   `-pthread`: **Crucial for multi-threading examples.** Links the POSIX threads library.
--   `-lm`: **Crucial for examples using math functions.** Links the math library (e.g., for `abs` or `pow` in some algorithms).
-
-For `fifo_writer.c` and `fifo_reader.c`, compile them separately and run them in different terminal windows:
-```bash
-gcc -o fifo_writer fifo_writer.c
-gcc -o fifo_reader fifo_reader.c
+gcc -std=gnu11 -Wall -Wextra os_concepts/synchronization/mutex_examples/mutex_intro.c -pthread -o mutex.out
+./mutex.out
 ```
 
-### Running Examples
+Use a fresh working directory for file and FIFO demos. Some programs create, overwrite or remove files. Read the [source guide](os_concepts/README.md) before running them. Thread and process output order can vary between runs.
 
-After compilation, you can run the executable:
-```bash
-./program_name
-```
-Some programs will require user input (e.g., number of processes, resource values). Follow the prompts in the terminal.
+## Contributing
 
-For the FIFO example, run `fifo_reader` in one terminal and `fifo_writer` in another.
+Fork the repository, make changes on a branch and open a pull request with a Linux or WSL test case. Include the expected behavior and explain any ordering assumptions.
 
-## Concepts Covered
+## Credits
 
-This repository covers key Operating Systems concepts, including:
+By PS. Thanks to my educators and the open-source community. Distributed under the [MIT License](LICENSE).
 
--   **Process Management:** `fork()`, `exec()` family, `wait()`, Process IDs (PID).
--   **Thread Management:** `pthread_create()`, `pthread_join()`, passing and returning data from threads.
--   **Synchronization:**
-    -   Race Conditions
-    -   Mutexes (`pthread_mutex_t`)
-    -   Semaphores (`sem_t`)
-    -   Classic IPC/Synchronization Problems:
-        -   Dining Philosophers Problem
-        -   Producer-Consumer Problem
-        -   Readers-Writers Problem (Reader Preference and Writer Preference)
--   **Inter-Process Communication (IPC):** Unnamed Pipes, Named Pipes (FIFOs).
--   **Scheduling:**
-    -   CPU Scheduling Algorithms (FCFS, SJF, Round Robin, Priority Scheduling)
-    -   Disk Scheduling Algorithms (FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK)
--   **Deadlock Management:** Banker's Algorithm.
+## Regression checks
 
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Author
-
-**PS**
-
-## Acknowledgements
-
--   My educators for their guidance.
--   Online resources and textbooks that helped in understanding these complex topics.
--   The open-source community for providing tools like GCC and Git.
-
----
-This `README.md` aims to provide a clear and helpful overview of the repository.
+Run `python3 tests/regression.py` on Ubuntu or WSL with GCC and Python 3. It builds every example in a temporary directory and exercises selected scheduling, resource allocation, file, FIFO and synchronization cases.

@@ -7,6 +7,8 @@
  */
 
 #include <stdio.h>
+#include <limits.h>
+#include <string.h>
 
 #define MAX 10
 
@@ -60,30 +62,89 @@ void findSafeSequences(int count) {
     }
 }
 
-int main() {
+// Try a request on a copy of the available vector. Commit only if safe.
+int requestResources(int pid, int request[]) {
+    int work[MAX], done[MAX] = {0};
+    for (int j = 0; j < m; j++) {
+        if (request[j] < 0 || request[j] > need[pid][j]) {
+            puts("Invalid request");
+            return 1;
+        }
+    }
+    for (int j = 0; j < m; j++) {
+        if (request[j] > available[j]) {
+            puts("Wait: resources unavailable");
+            return 0;
+        }
+        work[j] = available[j] - request[j];
+    }
+    for (int count = 0; count < n; count++) {
+        int i;
+        for (i = 0; i < n; i++) {
+            if (done[i]) continue;
+            int j;
+            for (j = 0; j < m; j++)
+                if (need[i][j] - (i == pid ? request[j] : 0) > work[j]) break;
+            if (j == m) break;
+        }
+        if (i == n) {
+            puts("Wait: unsafe state");
+            return 0;
+        }
+        done[i] = 1;
+        safeSeq[count] = i;
+        for (int j = 0; j < m; j++)
+            work[j] += allocation[i][j] + (i == pid ? request[j] : 0);
+    }
+    for (int j = 0; j < m; j++) {
+        available[j] -= request[j];
+        allocation[pid][j] += request[j];
+        need[pid][j] -= request[j];
+    }
+    printf("Granted. Safe sequence:");
+    for (int i = 0; i < n; i++) printf(" P%d", safeSeq[i]);
+    puts("");
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--request"))) return 1;
     printf("Enter number of processes: ");
-    scanf("%d", &n);
+    if (scanf("%d", &n) != 1 || n < 1 || n > MAX) return 1;
 
     printf("Enter number of resources: ");
-    scanf("%d", &m);
+    if (scanf("%d", &m) != 1 || m < 1 || m > MAX) return 1;
 
     printf("\nEnter Allocation Matrix:\n");
     for (int i = 0; i < n; i++)
-        for (int j = 0; j < m; j++) scanf("%d", &allocation[i][j]);
+        for (int j = 0; j < m; j++) if (scanf("%d", &allocation[i][j]) != 1 || allocation[i][j] < 0) return 1;
 
     printf("\nEnter Max Matrix:\n");
     for (int i = 0; i < n; i++)
-        for (int j = 0; j < m; j++) scanf("%d", &max[i][j]);
+        for (int j = 0; j < m; j++) if (scanf("%d", &max[i][j]) != 1 || max[i][j] < allocation[i][j]) return 1;
 
     printf("\nEnter Available Resources:\n");
-    for (int j = 0; j < m; j++) scanf("%d", &available[j]);
+    for (int j = 0; j < m; j++) if (scanf("%d", &available[j]) != 1 || available[j] < 0) return 1;
 
     // Calculate Need
     for (int i = 0; i < n; i++)
         for (int j = 0; j < m; j++) need[i][j] = max[i][j] - allocation[i][j];
 
-    // Initialize finish
-    for (int i = 0; i < n; i++) finish[i] = 0;
+    for (int j = 0; j < m; j++) {
+        int total = available[j];
+        for (int i = 0; i < n; i++) {
+            if (allocation[i][j] > INT_MAX - total) return 1;
+            total += allocation[i][j];
+        }
+    }
+    if (argc == 2) {
+        int pid, request[MAX];
+        printf("\nEnter process index (0-based) and request vector:\n");
+        if (scanf("%d", &pid) != 1 || pid < 0 || pid >= n) return 1;
+        for (int j = 0; j < m; j++)
+            if (scanf("%d", &request[j]) != 1) return 1;
+        return requestResources(pid, request);
+    }
 
     printf("\nAll Safe Sequences:\n");
     findSafeSequences(0);

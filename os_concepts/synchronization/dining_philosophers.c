@@ -21,7 +21,7 @@ pthread_t threads[N];
 
 void* philosopher(void* arg) {
     int thread_id = *((int*)arg);
-    while (1) {
+    for (int meal = 0; meal < 2; meal++) {
         sem_wait(&room);
         printf("\nPhilosopher %d entered the room", thread_id);
         printf("\nPhilosopher %d is thinking...", thread_id);
@@ -31,20 +31,21 @@ void* philosopher(void* arg) {
 
         // Pick up forks in a consistent order (e.g., always smaller index first)
         sem_wait(&forks[fork_left < fork_right ? fork_left : fork_right]);
-        printf("\nPhilosopher %d took fork %d (L)", thread_id, (fork_left < fork_right ? fork_left : fork_right));
+        printf("\nPhilosopher %d took fork %d (first)", thread_id, (fork_left < fork_right ? fork_left : fork_right));
         sem_wait(&forks[fork_left > fork_right ? fork_left : fork_right]);
-        printf("\nPhilosopher %d took fork %d (R)", thread_id, (fork_left > fork_right ? fork_left : fork_right));
+        printf("\nPhilosopher %d took fork %d (second)", thread_id, (fork_left > fork_right ? fork_left : fork_right));
         printf("\nPhilosopher %d is eating...", thread_id);
         sleep(2);
         // Put down forks
         sem_post(&forks[fork_left < fork_right ? fork_left : fork_right]);
-        printf("\nPhilosopher %d left fork %d (L)", thread_id, (fork_left < fork_right ? fork_left : fork_right));
+        printf("\nPhilosopher %d left fork %d (first)", thread_id, (fork_left < fork_right ? fork_left : fork_right));
         sem_post(&forks[fork_left > fork_right ? fork_left : fork_right]);
-        printf("\nPhilosopher %d left fork %d (R)", thread_id, (fork_left > fork_right ? fork_left : fork_right));
+        printf("\nPhilosopher %d left fork %d (second)", thread_id, (fork_left > fork_right ? fork_left : fork_right));
 
         sem_post(&room);
         printf("\nPhilosopher %d exited the room", thread_id);
     }
+    return NULL;
 }
 
 int main() {
@@ -57,13 +58,13 @@ int main() {
     }
     for (int i = 0; i < N; i++) {
         printf("\nCreating Thread %d...\n", id[i]);
-        pthread_create(&threads[i], NULL, philosopher, &id[i]);
+        if (pthread_create(&threads[i], NULL, philosopher, &id[i]) != 0)
+            return EXIT_FAILURE;
     }
 
-    // for (int i = 0; i < N; i++) {
-    //     printf("\nThread %d has finished, waiting for others...\n", id[i]);
-    //     pthread_join(threads[i], NULL);
-    // }
-
+    for (int i = 0; i < N; i++) pthread_join(threads[i], NULL);
+    for (int i = 0; i < N; i++) sem_destroy(&forks[i]);
+    sem_destroy(&room);
+    putchar('\n');
     return 0;
 }
