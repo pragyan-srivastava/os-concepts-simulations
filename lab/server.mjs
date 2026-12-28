@@ -1,4 +1,4 @@
-﻿import { createServer } from "node:http";
+import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 const allowed = [
   "index.html",
@@ -6,6 +6,9 @@ const allowed = [
   "app.mjs",
   "engine.mjs",
   "course.mjs",
+  "guide.mjs",
+  "guide-model.mjs",
+  "guide.css",
 ];
 const mime = {
   html: "text/html",

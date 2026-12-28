@@ -1,3 +1,4 @@
+import { mountGuide } from "./guide.mjs";
 import { simulate, metrics, policies } from "./engine.mjs";
 import { lessons, sources } from "./course.mjs";
 
@@ -122,14 +123,17 @@ let sample = "HELLO";
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
 });
+let disposeGuide;
 function route() {
+  disposeGuide?.();
+  disposeGuide = null;
   stop();
   const oldIndex = index;
   const oldTime = t;
   const parts = location.hash.slice(1).split("/");
   page = parts[0] || "home";
   index = page === "lesson" && lessons[+parts[1] - 1] ? +parts[1] - 1 : -1;
-  tab = parts[2] || "lab";
+  tab = parts[2] || (index === 0 ? "guide" : "lab");
   lesson = lessons[index];
   if (!lesson && page === "lesson") page = "lessons";
   if (lesson) save("systems-last", index);
@@ -173,7 +177,7 @@ function route() {
     mount();
     seek(6);
   }
-  window.scrollTo(0, 0);
+  if (!disposeGuide) window.scrollTo(0, 0);
 }
 function codeLinks() {
   return ["cpu_scheduling.c", "priority_scheduling.c"]
@@ -185,6 +189,7 @@ function codeLinks() {
 }
 function lessonPage() {
   const tabs = [
+    ...(index === 0 ? [["guide", "Guide"]] : []),
     ["lab", "Simulation"],
     ["article", "Article"],
     ["practice", "Practice"],
@@ -196,6 +201,10 @@ function lessonPage() {
   <div id="content"></div></div>
   <footer><a href="${index ? "#lesson/" + index : "#lessons"}">← ${index ? "Previous" : "All lessons"}</a><a href="#lesson/${index + 1}/practice">Practice</a><a href="${index === 5 ? "#lab" : "#lesson/" + (index + 2)}">${index === 5 ? "Playground" : "Next lesson"} →</a></footer>`;
   const content = $("#content");
+  if (index === 0 && tab === "guide") {
+    disposeGuide = mountGuide(content);
+    return;
+  }
   if (tab === "article" || tab === "references" || tab === "practice") {
     content.className = "reading";
     content.innerHTML = "<h1>" + lesson.title + "</h1>";
