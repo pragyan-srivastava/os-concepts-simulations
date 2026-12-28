@@ -1,163 +1,61 @@
-# Operating Systems Concepts and Implementations
+# C source guide
 
-This repository contains C code examples demonstrating fundamental concepts and algorithms in Operating Systems. These examples were initially developed during my studies to deepen my understanding of OS principles. The code has been organized, de-duplicated, and refined for clarity and correctness, aiming to provide a valuable resource for students and enthusiasts.
+See the [project README](../README.md) for build instructions. Paths below are relative to this directory. Use small, valid inputs. Several programs assume successful input, allocation and system calls.
 
-## Table of Contents
+## Scheduling
 
-- [Project Structure](#project-structure)
-- [How to Compile and Run](#how-to-compile-and-run)
-  - [Prerequisites](#prerequisites)
-  - [General Compilation](#general-compilation)
-  - [Running Examples](#running-examples)
-- [Concepts Covered](#concepts-covered)
-- [Collaborators Note](#collaborators-note)
-- [License](#license)
-- [Author](#author)
-- [Acknowledgements](#acknowledgements)
+- [CPU scheduling](scheduling/cpu_scheduling/cpu_scheduling.c) reads a process count, all arrival times, then all burst times without prompts. It runs FCFS, Round Robin (quantum 2) and non-preemptive SJF. Use 1-1000 processes with nonnegative arrivals and positive bursts. The latest arrival plus total burst time must fit in a signed int.
+- [Priority scheduling](scheduling/cpu_scheduling/priority_scheduling.c) accepts 1-10 processes, one arrival, burst and priority triple per process. Smaller numbers win. Ties favor earlier arrivals, then input order. A running job finishes before the next selection.
+- [Disk scheduling](scheduling/disk_scheduling/disk_scheduling.c) reads a request count, cylinder sequence and initial head position. It prints total head movement for FCFS, SSTF, SCAN, C-SCAN, LOOK and C-LOOK. Use cylinders 0-199. Sweeps start upward. SCAN reaches 199 even if all requests are already served. C-SCAN also counts the return to 0.
 
-## Project Structure
+For a single CPU burst, turnaround (TAT) is completion (CT) minus arrival (AT). Waiting (WT) is turnaround minus burst (BT). Response (RT) is first start minus arrival.
 
-The code examples are organized into thematic directories based on core OS concepts. Within each category, you'll find C files implementing various algorithms or demonstrations related to that topic.
+**Round Robin ordering.** Jobs enter in arrival order, with input order breaking ties. Jobs arriving exactly at a slice boundary join before the expired job returns to the queue. A circular queue reuses slots.
 
-```
-.
-├── deadlock_management/
-│   └── bankers_algorithm.c          # Implementation of the Banker's Algorithm
-├── inter_process_communication/
-│   └── pipes/                       # Examples using pipes (unnamed and named FIFOs) for IPC
-│       ├── pipe.c                   # Bi-directional IPC using unnamed pipes
-│       ├── fifo_writer.c            # Writer process for a named pipe (FIFO)
-│       └── fifo_reader.c            # Reader process for a named pipe (FIFO)
-├── process_management/
-│   ├── exec_family.c                # Examples demonstrating exec() family of calls
-│   ├── fork_examples/               # Examples demonstrating fork() system calls
-│   │   ├── 1-fork.c                 # Basic fork() usage
-│   │   ├── 1A.c                     # Parent with two children (arithmetic, file read)
-│   │   ├── 1B.c                     # Process ladder hierarchy
-│   │   ├── 2-multiple-fork.c        # Effect of multiple fork() calls
-│   │   ├── 3-multiple-fork.c        # Selective fork() for complex trees
-│   │   ├── 4-multiple-fork.c        # Complex fork() tree with visualization
-│   │   ├── 5-async-fork.c           # Asynchronous execution after fork()
-│   │   └── 7-pid-process.c          # Demonstrates getpid() and getppid()
-│   └── wait_fork.c                  # Demonstrates wait() system calls
-├── scheduling/
-│   ├── cpu_scheduling/              # CPU scheduling algorithms
-│   │   ├── cpu_scheduling.c         # FCFS, SJF, Round Robin
-│   │   └── priority_scheduling.c    # Non-preemptive Priority Scheduling
-│   └── disk_scheduling/             # Disk scheduling algorithms
-│       └── disk_scheduling.c        # FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK
-├── synchronization/
-│   ├── dining_philosophers.c        # Solution to the Dining Philosophers Problem
-│   ├── mutex_examples/              # Demonstrations of race conditions and mutex solutions
-│   │   ├── manual_lock.c            # Incorrect manual lock (illustrates flaws)
-│   │   ├── multiple_threads.c       # Race condition and mutex resolution
-│   │   ├── mutex_intro.c            # Correct mutex usage
-│   │   └── race_conditions.c        # Classic race condition example
-│   ├── producer_consumer.c          # Solution to the Producer-Consumer Problem
-│   └── reader_writer/               # Solutions to the Readers-Writers Problem
-│       ├── reader_writer_readers_preference.c # Reader-preference solution
-│       └── reader_writer_writers_preference.c # Writer-preference solution
-└── thread_management/
-    ├── basic_threads/               # Fundamental thread creation and management
-    │   ├── 1-creating_thread.c      # Basic thread creation
-    │   ├── 2-two_threads_different_tasks.c # Two threads performing different tasks
-    │   ├── 3-creating_2_threads.c   # Creating and joining two threads
-    │   └── 4-delay_in_threads.c     # Concurrent execution with delays
-    ├── thread_passing_data.c        # How to safely pass data to threads
-    └── thread_returning_data.c      # How to safely return data from threads
-```
+## Processes
 
-## How to Compile and Run
+- [Basic fork](process_management/fork_examples/1-fork.c) compares the child's zero return with the child PID returned to the parent.
+- [Two children](process_management/fork_examples/1A.c) takes two integers. One child adds them and another reads `file1.txt` and `file2.txt`. Supply both in the working directory.
+- [Process ladder](process_management/fork_examples/1B.c) takes a depth. Only the child continues to the next level. Start with 3.
+- [Repeated forks](process_management/fork_examples/2-multiple-fork.c) illustrates separate copies of a counter. [Conditional forks](process_management/fork_examples/3-multiple-fork.c) and [nested forks](process_management/fork_examples/4-multiple-fork.c) print greetings. Sketch the trees and predict 3 and 7 greetings respectively if all forks succeed.
+- Compare [interleaved counting](process_management/fork_examples/5-async-fork.c) with [waiting for the child](process_management/wait_fork.c). The latter delays the parent's 6-10 until the child finishes 1-5.
+- [Process IDs](process_management/fork_examples/7-pid-process.c) prints process and parent IDs.
+- [Program replacement](process_management/exec_family.c) runs `execl` with `/bin/ls -l`. Other variants appear in comments. A successful call retains the PID and never returns.
 
-### Prerequisites
+## Pipes
 
-These examples are written in C and are intended to be compiled and run on a Unix-like environment. They were developed and tested primarily on **WSL (Windows Subsystem for Linux) with Ubuntu**.
+[Parent and child chat](inter_process_communication/pipes/pipe.c) uses two one-way pipes. Alternate short messages starting with the parent. Stop with Ctrl+C.
 
-You will need:
--   A C compiler (e.g., GCC).
--   `make` (optional, but recommended for larger projects).
+For the named pipe, compile from the repository root and run the two executables in separate terminals sharing a fresh working directory with no existing `myfifo`.
 
-To install GCC and make on Ubuntu/WSL:
 ```bash
-sudo apt update
-sudo apt install build-essential
+gcc os_concepts/inter_process_communication/pipes/fifo_reader.c -o /tmp/os-reader.out
+gcc os_concepts/inter_process_communication/pipes/fifo_writer.c -o /tmp/os-writer.out
 ```
 
-### General Compilation
+Start [the reader](inter_process_communication/pipes/fifo_reader.c) with `/tmp/os-reader.out`, then [the writer](inter_process_communication/pipes/fifo_writer.c) with `/tmp/os-writer.out`. Send one short line at a time. Type `exit` in the writer to close and unlink the FIFO. The reader uses NUL separators to handle messages split across reads or delivered together.
 
-Most `.c` files can be compiled using GCC from your terminal.
+## Threads
 
-For single-file examples:
-```bash
-gcc -o program_name source_file.c -pthread -lm
-```
--   `-o program_name`: Specifies the output executable name.
--   `source_file.c`: The C source file.
--   `-pthread`: **Crucial for multi-threading examples.** Links the POSIX threads library.
--   `-lm`: **Crucial for examples using math functions.** Links the math library (e.g., for `abs` or `pow` in some algorithms).
+- [One worker](thread_management/basic_threads/1-creating_thread.c) creates and joins a thread.
+- [Two tasks](thread_management/basic_threads/2-creating_2_threads.c) shares two input integers for addition and multiplication.
+- [Worker IDs](thread_management/basic_threads/3-creating_2_threads.c) passes distinct IDs to the same routine. [Delayed workers](thread_management/basic_threads/4-delay_in_threads.c) each sleep for three seconds.
+- [Passing data](thread_management/thread_passing_data.c) allocates a separate prime array index for each worker to free.
+- [Returning data](thread_management/thread_returning_data.c) retrieves five heap-allocated dice results with `pthread_join` and frees them. The caller assumes each result is non-null.
 
-For `fifo_writer.c` and `fifo_reader.c`, compile them separately and run them in different terminal windows:
-```bash
-gcc -o fifo_writer fifo_writer.c
-gcc -o fifo_reader fifo_reader.c
-```
+## Synchronization
 
-### Running Examples
+- [Unsynchronized increments](synchronization/mutex_examples/race_conditions.c) and [a manual flag](synchronization/mutex_examples/manual_lock.c) contain data races. C gives no defined result, even if a run prints the expected count. Checking a flag and setting it later allows both workers to enter.
+- [Per-increment locking](synchronization/mutex_examples/mutex_intro.c) protects 400000 increments. [Local accumulation](synchronization/mutex_examples/multiple_threads.c) combines three local totals under a mutex for 300000. The workloads differ.
+- [Producer-consumer](synchronization/producer-consumer.c) uses two producers, two consumers and a five-slot circular buffer. Semaphores count free and occupied slots. A mutex protects buffer updates.
+- [Dining philosophers](synchronization/dining_philosophers.c) limits admission to four of five workers and acquires lower-numbered forks first. Main joins all five workers after two meals each.
+- [Reader preference](synchronization/reader_writer/reader_writer_readers_preference.c) appends to `file.txt`. The program creates the file if missing and reads in chunks.
+- [Writer preference](synchronization/reader_writer/reader_writer_writers_preference.c) **truncates file.txt at startup** and runs until Ctrl+C. Once a writer registers, existing readers finish but new readers wait until no writer is active or waiting. Sustained writes can starve readers.
 
-After compilation, you can run the executable:
-```bash
-./program_name
-```
-Some programs will require user input (e.g., number of processes, resource values). Follow the prompts in the terminal.
+## Deadlock avoidance
 
-For the FIFO example, run `fifo_reader` in one terminal and `fifo_writer` in another.
+[Banker's safety check](deadlock_management/bankers_algorithm.c) reads process and resource type counts (1-10 each), allocation and maximum matrices, then the available vector. Use nonnegative values with allocation at most maximum. Start with three processes because the number of sequences can grow factorially.
 
-## Concepts Covered
+It prints every safe completion order by trying a process whose remaining needs fit, releasing its allocation and backtracking. An empty list means the state is unsafe under the declared maxima. That alone does not prove a current deadlock.
 
-This repository covers key Operating Systems concepts, including:
-
--   **Process Management:** `fork()`, `exec()` family, `wait()`, Process IDs (PID), process hierarchy.
--   **Thread Management:** `pthread_create()`, `pthread_join()`, passing and returning data from threads, basic concurrency.
--   **Synchronization:** Race Conditions, Mutexes (`pthread_mutex_t`), Semaphores (`sem_t`), classic IPC/Synchronization Problems (Dining Philosophers, Producer-Consumer, Readers-Writers).
--   **Inter-Process Communication (IPC):** Unnamed Pipes, Named Pipes (FIFOs).
--   **Scheduling:** CPU Scheduling Algorithms (FCFS, SJF, Round Robin, Priority), Disk Scheduling Algorithms (FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK).
--   **Deadlock Management:** Banker's Algorithm.
-
-## Collaborators Note
-
-Contributions are welcome! If you'd like to improve existing examples, add new algorithms, or fix bugs, please feel free to contribute.
-
-### How to Contribute
-
-1.  **Fork** the repository.
-2.  **Clone** your forked repository to your local machine.
-3.  **Create a new branch** for your feature or bug fix: `git checkout -b feature/your-feature-name` or `git checkout -b bugfix/issue-description`.
-4.  **Make your changes.**
-    -   Adhere to the existing code style.
-    -   Add clear and concise comments where necessary, explaining *why* something is done, especially for complex logic.
-    -   Ensure your code compiles cleanly with `gcc -Wall -Wextra -pthread -lm` (or similar for specific examples) within a Unix-like environment (preferably WSL/Linux).
-    -   Test your changes thoroughly.
-5.  **Commit your changes** with a descriptive commit message.
-6.  **Push your branch** to your forked repository.
-7.  **Create a Pull Request** to the `main` branch of the original repository.
-
-### Local Development Environment
-
-It is highly recommended to develop and test these examples in a **WSL (Windows Subsystem for Linux) Ubuntu environment** or a native Linux distribution. This ensures compatibility with the POSIX system calls used throughout the code.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Author
-
-**PS**
-
-## Acknowledgements
-
--   My educators for their guidance.
--   Online resources and textbooks that helped in understanding these complex topics.
--   The open-source community for providing tools like GCC and Git.
-
----
-This `README.md` aims to provide a clear and helpful overview of the repository.
+Run with `--request` to check one request instead. After the usual inputs, enter a zero-based process index and one amount per resource type. Requests exceeding remaining need are invalid. A request waits if resources are unavailable or the provisional allocation is unsafe. A grant prints one safe sequence.

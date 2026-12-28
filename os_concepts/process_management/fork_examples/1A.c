@@ -46,7 +46,7 @@ int main() {
             char buffer[100];
             int bytesRead;
             printf("\n\n[Child 2]: File 1 - ");
-            while ((bytesRead = read(fd1, buffer, sizeof(buffer))) > 0) {
+            while ((bytesRead = read(fd1, buffer, sizeof(buffer) - 1)) > 0) {
                 buffer[bytesRead] = '\0';
                 printf("%s", buffer);
             }
@@ -54,7 +54,7 @@ int main() {
 
             memset(buffer, 0, sizeof(buffer));
             printf("\n\n[Child 2]: File 2 - ");
-            while ((bytesRead = read(fd2, buffer, sizeof(buffer))) > 0) {
+            while ((bytesRead = read(fd2, buffer, sizeof(buffer) - 1)) > 0) {
                 buffer[bytesRead] = '\0';
                 printf("%s", buffer);
             }

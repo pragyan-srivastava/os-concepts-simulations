@@ -9,6 +9,7 @@
  */
 
 #include <stdio.h>
+#include <limits.h>
 #define TIME_QUANTUM 2
 
 void fcfs(int n, int AT[], int BT[]) {
@@ -38,7 +39,7 @@ void fcfs(int n, int AT[], int BT[]) {
         done++;
     }
 
-    float avgTAT = 0, avgWT = 0;
+    double avgTAT = 0, avgWT = 0;
 
     printf("\nFCFS:\nP AT BT CT TAT WT RT\n");
     for (int i = 0; i < n; i++) {
@@ -53,10 +54,9 @@ void fcfs(int n, int AT[], int BT[]) {
 }
 
 int findminBT(int BT[], int finished[], int AT[], int currTime, int n) {
-    int min = 10000, mini = -1;
+    int mini = -1;
     for (int i = 0; i < n; i++)
-        if (!finished[i] && AT[i] <= currTime && BT[i] < min) {
-            min = BT[i];
+        if (!finished[i] && AT[i] <= currTime && (mini == -1 || BT[i] < BT[mini])) {
             mini = i;
         }
     return mini;
@@ -72,8 +72,11 @@ void sjf(int n, int AT[], int BT[]) {
         int index = findminBT(BT, finished, AT, currTime, n);
 
         if (index == -1) {
-            currTime++;
-            idleTime++;
+            int next = INT_MAX;
+            for (int i = 0; i < n; i++)
+                if (!finished[i] && AT[i] < next) next = AT[i];
+            idleTime += next - currTime;
+            currTime = next;
             continue;
         }
 
@@ -88,7 +91,7 @@ void sjf(int n, int AT[], int BT[]) {
         done++;
     }
 
-    float avgTAT = 0, avgWT = 0;
+    double avgTAT = 0, avgWT = 0;
 
     printf("\nSJF:\nP AT BT CT TAT WT RT\n");
     for (int i = 0; i < n; i++) {
@@ -104,24 +107,37 @@ void sjf(int n, int AT[], int BT[]) {
 
 void rr(int n, int AT[], int BT[], int tq) {
     int remBT[n], CT[n], TAT[n], WT[n], RT[n], started[n];
-    int q[1000], f = 0, r = 0, done = 0, currTime = 0, idleTime = 0;
+    int order[n], q[n], front = 0, size = 0, next = 0;
+    int done = 0, currTime = 0, idleTime = 0;
 
+    // Stable arrival order keeps input order for simultaneous arrivals.
     for (int i = 0; i < n; i++) {
         remBT[i] = BT[i];
         started[i] = 0;
+        int j = i;
+        while (j > 0 && AT[order[j - 1]] > AT[i]) {
+            order[j] = order[j - 1];
+            j--;
+        }
+        order[j] = i;
     }
 
+    // A process can occupy at most one slot in the circular queue.
+    int previous = -1;
     while (done < n) {
-        for (int i = 0; i < n; i++)
-            if (AT[i] == currTime) q[r++] = i;
-
-        if (f == r) {
-            currTime++;
-            idleTime++;
-            continue;
+        if (!size && previous == -1 && next < n && currTime < AT[order[next]]) {
+            idleTime += AT[order[next]] - currTime;
+            currTime = AT[order[next]];
         }
+        // Admit arrivals through this boundary before requeuing the expired job.
+        while (next < n && AT[order[next]] <= currTime)
+            q[(front + size++) % n] = order[next++];
+        if (previous != -1)
+            q[(front + size++) % n] = previous;
 
-        int i = q[f++];
+        int i = q[front];
+        front = (front + 1) % n;
+        size--;
 
         if (!started[i]) {
             RT[i] = currTime - AT[i];
@@ -132,12 +148,8 @@ void rr(int n, int AT[], int BT[], int tq) {
         remBT[i] -= take;
         currTime += take;
 
-        for (int j = 0; j < n; j++)
-            if (AT[j] > currTime - take && AT[j] <= currTime) q[r++] = j;
-
-        if (remBT[i] > 0)
-            q[r++] = i;
-        else {
+        previous = remBT[i] > 0 ? i : -1;
+        if (remBT[i] == 0) {
             CT[i] = currTime;
             TAT[i] = CT[i] - AT[i];
             WT[i] = TAT[i] - BT[i];
@@ -145,7 +157,7 @@ void rr(int n, int AT[], int BT[], int tq) {
         }
     }
 
-    float avgTAT = 0, avgWT = 0;
+    double avgTAT = 0, avgWT = 0;
 
     printf("\nRR:\nP AT BT CT TAT WT RT\n");
     for (int i = 0; i < n; i++) {
@@ -161,12 +173,18 @@ void rr(int n, int AT[], int BT[], int tq) {
 
 int main() {
     int n;
-    scanf("%d", &n);
-
-    int AT[n], BT[n];
-
-    for (int i = 0; i < n; i++) scanf("%d", &AT[i]);
-    for (int i = 0; i < n; i++) scanf("%d", &BT[i]);
+    if (scanf("%d", &n) != 1 || n < 1 || n > 1000) return 1;
+    int AT[n], BT[n], latest = 0;
+    for (int i = 0; i < n; i++) {
+        if (scanf("%d", &AT[i]) != 1 || AT[i] < 0) return 1;
+        if (AT[i] > latest) latest = AT[i];
+    }
+    // Bound the latest possible completion time before simulating.
+    int budget = INT_MAX - latest;
+    for (int i = 0; i < n; i++) {
+        if (scanf("%d", &BT[i]) != 1 || BT[i] <= 0 || BT[i] > budget) return 1;
+        budget -= BT[i];
+    }
 
     fcfs(n, AT, BT);
     rr(n, AT, BT, TIME_QUANTUM);

@@ -51,10 +51,13 @@ int main() {
             printf("FIFO Reader: Writer closed pipe. Exiting.\n");
             break; // Writer closed the pipe
         } else {
-            // Null-terminate the buffer if the message didn't fill it
-            // (read returns the number of bytes read)
-            buf[bytes_read] = '\0'; 
-            printf("Received: %s\n", buf);
+            // FIFO reads can split a message or contain several NUL-delimited messages.
+            static int at_start = 1;
+            for (ssize_t i = 0; i < bytes_read; i++) {
+                if (at_start) printf("Received: ");
+                at_start = buf[i] == '\0';
+                putchar(at_start ? '\n' : buf[i]);
+            }
         }
     }
 

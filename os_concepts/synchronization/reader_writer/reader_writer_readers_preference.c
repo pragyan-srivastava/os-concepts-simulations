@@ -29,6 +29,11 @@ void* writerWrites(void* arg) {
     printf("\n[WRITER %d] starts\n", id);  // moved inside critical section
 
     FILE* file = fopen("file.txt", "a");
+    if (!file) {
+        perror("Writing file.txt");
+        sem_post(&wrt);
+        return NULL;
+    }
     fprintf(file, "Writer%d wrote this\n", id);
     fflush(file);
     fclose(file);
@@ -49,21 +54,16 @@ void* readerReads(void* arg) {
     // critical section (read)
     FILE* file = fopen("file.txt", "r");
 
-    char buffer[MSG_SIZE];
-    char out[4096];
-    int len = 0;
-
-    len += sprintf(out, "\n[READER %d] reads:\n", id);
-
-    size_t bytes;
-    while ((bytes = fread(buffer, 1, MSG_SIZE, file)) > 0) {
-        memcpy(out + len, buffer, bytes);
-        len += bytes;
-    }
-
-    fclose(file);
-
-    write(1, out, len);  // STDOUT = 1
+    if (file) {
+        char buffer[MSG_SIZE];
+        flockfile(stdout);
+        printf("\n[READER %d] reads:\n", id);
+        size_t bytes;
+        while ((bytes = fread(buffer, 1, sizeof(buffer), file)) > 0)
+            fwrite(buffer, 1, bytes, stdout);
+        funlockfile(stdout);
+        fclose(file);
+    } else perror("Reading file.txt");
 
     pthread_mutex_lock(&mutex);
     readCount--;
@@ -77,6 +77,9 @@ int main() {
     pthread_t r[MAX_READERS], w[MAX_WRITERS];
     int rid[MAX_READERS], wid[MAX_WRITERS];
 
+    FILE *file = fopen("file.txt", "a");
+    if (!file) return 1;
+    fclose(file);
     sem_init(&wrt, 0, 1);
     pthread_mutex_init(&mutex, NULL);
 
@@ -89,8 +92,6 @@ int main() {
         rid[i] = i + 1;
         pthread_create(&r[i], NULL, readerReads, &rid[i]);
     }
-
-    sleep(10); // Allow threads to run for a while
 
     for (int i = 0; i < MAX_WRITERS; i++) pthread_join(w[i], NULL);
 
