@@ -1,127 +1,178 @@
-# Operating Systems in C
+# Operating Systems Concepts and Implementations
 
-This repository contains 31 C programs I wrote during my college Operating Systems course. They cover process creation, threads, synchronization, inter-process communication, scheduling and deadlock avoidance.
+This repository contains 31 C programs I wrote while studying Operating Systems in college. The examples use Linux system calls and POSIX threads to explore how processes communicate, how threads share data and how the operating system coordinates their work. Other programs simulate CPU scheduling, disk scheduling and resource allocation.
 
-Some examples use Linux system calls and POSIX threads. Others simulate scheduling and resource allocation algorithms. The race condition and manual lock examples deliberately demonstrate what can go wrong when threads share data.
+If you're new to the repository, start with [the basic fork example](#running-examples). It shows how a single call creates two processes that continue from the same line of code.
 
-## Repository structure
+## Table of Contents
 
-All C programs are under [os_concepts](os_concepts/). The [source guide](os_concepts/README.md) lists each file, its inputs and any known limitations.
+- [Project Structure](#project-structure)
+- [How to Compile and Run](#how-to-compile-and-run)
+  - [Prerequisites](#prerequisites)
+  - [General Compilation](#general-compilation)
+  - [Running Examples](#running-examples)
+- [Concepts Covered](#concepts-covered)
+- [License](#license)
+- [Author](#author)
+- [Acknowledgements](#acknowledgements)
 
-| Directory | Programs | Topics |
-| --- | ---: | --- |
-| [Process management](os_concepts/process_management/) | 10 | Process creation, parent-child relationships, PIDs, `exec` and `wait` |
-| [Thread management](os_concepts/thread_management/) | 6 | Creating and joining threads, passing arguments and returning results |
-| [Synchronization](os_concepts/synchronization/) | 8 | Race conditions, mutexes, semaphores and classical synchronization problems |
-| [Inter-process communication](os_concepts/inter_process_communication/pipes/) | 3 | Unnamed pipes and named pipes (FIFOs) |
-| [Scheduling](os_concepts/scheduling/) | 3 | CPU and disk scheduling algorithms |
-| [Deadlock management](os_concepts/deadlock_management/) | 1 | Banker's algorithm, safe sequences and resource requests |
+## Project Structure
 
-## Getting started
+The [os_concepts](os_concepts/) directory groups the programs by topic. Each source file builds into a separate executable.
 
-Use Linux or Ubuntu on Windows Subsystem for Linux (WSL). On Ubuntu, install GCC and Python 3 with the following commands. Python is only needed for the regression tests.
+```text
+os_concepts/
+├── deadlock_management/
+│   └── bankers_algorithm.c                    # Enumerate safe sequences or check a request
+├── inter_process_communication/
+│   └── pipes/                                 # Examples using pipes (unnamed and named FIFOs) for IPC
+│       ├── pipe.c                             # Bi-directional IPC using unnamed pipes
+│       ├── fifo_writer.c                      # Writer process for a named pipe (FIFO)
+│       └── fifo_reader.c                      # Reader process for a named pipe (FIFO)
+├── process_management/
+│   ├── exec_family.c                          # Replace the current program with ls using execl()
+│   ├── fork_examples/                         # Examples demonstrating fork() system calls
+│   │   ├── 1A.c                               # Parent with two children (arithmetic, file read)
+│   │   ├── 1B.c                               # Create a chain of parent and child processes
+│   │   ├── 1-fork.c                           # Basic fork() usage
+│   │   ├── 2-multiple-fork.c                  # Effect of multiple fork() calls
+│   │   ├── 3-multiple-fork.c                  # Only the first child forks again
+│   │   ├── 4-multiple-fork.c                  # Trace nested forks by counting greetings
+│   │   ├── 5-async-fork.c                     # Asynchronous execution after fork()
+│   │   └── 7-pid-process.c                    # Demonstrates getpid() and getppid()
+│   └── wait_fork.c                            # Wait for the child before the parent counts
+├── scheduling/
+│   ├── cpu_scheduling/                        # CPU scheduling algorithms
+│   │   ├── cpu_scheduling.c                   # FCFS, SJF, Round Robin
+│   │   └── priority_scheduling.c              # Non-preemptive Priority Scheduling
+│   └── disk_scheduling/                       # Disk scheduling algorithms
+│       └── disk_scheduling.c                  # FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK
+├── synchronization/
+│   ├── dining_philosophers.c                  # Order fork acquisition and limit admission
+│   ├── mutex_examples/                        # Demonstrations of race conditions and mutex solutions
+│   │   ├── multiple_threads.c                 # Combine local counts under a mutex
+│   │   ├── race_conditions.c                  # Classic race condition example
+│   │   ├── manual_lock.c                      # Incorrect manual lock (illustrates flaws)
+│   │   └── mutex_intro.c                      # Correct mutex usage
+│   ├── producer-consumer.c                    # Coordinate access to a circular buffer
+│   └── reader_writer/                         # Solutions to the Readers-Writers Problem
+│       ├── reader_writer_readers_preference.c # Reader-preference solution
+│       └── reader_writer_writers_preference.c # Writer-preference solution
+└── thread_management/
+    ├── basic_threads/                         # Fundamental thread creation and management
+    │   ├── 1-creating_thread.c                # Basic thread creation
+    │   ├── 2-creating_2_threads.c             # Add and multiply the same two inputs
+    │   ├── 3-creating_2_threads.c             # Creating and joining two threads
+    │   └── 4-delay_in_threads.c               # Concurrent execution with delays
+    ├── thread_passing_data.c                  # Pass each worker its own array index
+    └── thread_returning_data.c                # Collect heap-allocated results with pthread_join()
+```
+
+## How to Compile and Run
+
+### Prerequisites
+
+I developed and tested these examples on Ubuntu using **Windows Subsystem for Linux (WSL)**. You can also run them on native Linux with GCC.
+
+On Ubuntu, install the build tools with the following commands.
 
 ```bash
 sudo apt update
-sudo apt install build-essential python3
+sudo apt install build-essential
 ```
 
-Run the examples below from the repository root. Each C file builds into a separate executable.
+### General Compilation
 
-### Processes
+Run the commands below from the repository root. To compile any example, replace `source_file.c` with its path from the project tree.
 
-Start with [1-fork.c](os_concepts/process_management/fork_examples/1-fork.c) to see how a parent and child continue from the same call to `fork()`.
+```bash
+gcc -Wall -Wextra source_file.c -o program.out
+./program.out
+```
+
+- `-Wall -Wextra` enables common compiler warnings.
+- `-o program.out` names the executable.
+- Add `-pthread` when compiling the thread and synchronization examples.
+
+### Running Examples
+
+#### Create a process
 
 ```bash
 gcc -Wall -Wextra os_concepts/process_management/fork_examples/1-fork.c -o fork.out
 ./fork.out
 ```
 
-The child receives zero from `fork()`. The parent receives the child's process ID. Either process can print first.
+On success, `fork()` returns zero to the child and the child's process ID to the parent. Both execute the next statement. Either can print first.
 
-Compare [5-async-fork.c](os_concepts/process_management/fork_examples/5-async-fork.c) with [wait_fork.c](os_concepts/process_management/wait_fork.c) to see how waiting for the child changes the output order.
+Compare [5-async-fork.c](os_concepts/process_management/fork_examples/5-async-fork.c) with [wait_fork.c](os_concepts/process_management/wait_fork.c) to see how `wait()` changes the order of the output.
 
-### Threads and synchronization
-
-Use `-pthread` when compiling programs that use POSIX threads.
+#### Protect a shared counter
 
 ```bash
 gcc -Wall -Wextra os_concepts/synchronization/mutex_examples/mutex_intro.c -pthread -o mutex.out
 ./mutex.out
 ```
 
-Two threads increment a shared counter 200,000 times each. The mutex protects every increment, so the expected final count is 400,000.
+Two threads increment the same counter 200,000 times each. The mutex protects each increment, so the final count should be 400,000. The examples in `race_conditions.c` and `manual_lock.c` deliberately contain data races. A correct-looking result in one run does not make those programs safe.
 
-The synchronization directory also includes Dining Philosophers, Producer-Consumer and Readers-Writers. The two Readers-Writers examples illustrate how giving preference to readers or writers affects access to a shared file.
-
-### Inter-process communication
-
-The [unnamed pipe example](os_concepts/inter_process_communication/pipes/pipe.c) uses two pipes so a parent and child can exchange messages. The FIFO example uses two separate programs.
+#### Exchange messages through a named pipe
 
 ```bash
 gcc -Wall -Wextra os_concepts/inter_process_communication/pipes/fifo_reader.c -o reader.out
 gcc -Wall -Wextra os_concepts/inter_process_communication/pipes/fifo_writer.c -o writer.out
 ```
 
-1. Make sure the working directory has no existing file named `myfifo`.
-2. Start `./reader.out` in one terminal.
-3. Open a second terminal in the same directory and run `./writer.out`.
-4. Enter a message in the writer and check the reader's output. Type `exit` in the writer to close the FIFO.
+1. Open two terminals in the same directory. Make sure it contains no existing file named `myfifo`.
+2. Run `./reader.out` in the first terminal. It waits for a writer.
+3. Run `./writer.out` in the second terminal and type a message. Check the first terminal for the output.
+4. Type `exit` in the writer to close and remove the FIFO.
 
-### CPU scheduling
-
-The [CPU scheduling program](os_concepts/scheduling/cpu_scheduling/cpu_scheduling.c) compares First Come First Served (FCFS), Round Robin and non-preemptive Shortest Job First (SJF).
+#### Compare CPU scheduling algorithms
 
 ```bash
 gcc -Wall -Wextra os_concepts/scheduling/cpu_scheduling/cpu_scheduling.c -o cpu.out
 printf '3\n0 0 0\n8 1 1\n' | ./cpu.out
 ```
 
-The first line gives the number of processes. The second gives their arrival times, and the third gives their CPU burst times.
+This program reads three lines without prompting. The first gives the number of processes, the second gives their arrival times and the third gives their CPU burst times.
 
-In this example, all three processes arrive together. P1 needs eight units of CPU time, while P2 and P3 need one each. Compare P2's response time across the three policies.
+All three processes arrive together. P1 needs eight units of CPU time, while P2 and P3 need one each. Look at P2's response time (RT) to see how long it waits for its first turn.
 
-| Policy | Time before P2 first runs |
+| Scheduling algorithm | P2 response time |
 | --- | ---: |
-| FCFS | 8 |
-| Round Robin with a quantum of 2 | 2 |
-| SJF | 0 |
+| First Come First Served (FCFS) | 8 units |
+| Round Robin (quantum of 2) | 2 units |
+| Shortest Job First (SJF) | 0 units |
 
-[Priority scheduling](os_concepts/scheduling/cpu_scheduling/priority_scheduling.c) runs separately. A smaller priority number indicates a higher priority.
+Try changing the arrival times to `0 1 1`. Why does P2 now wait under SJF? This implementation lets a running job finish before selecting the next one.
 
-### Disk scheduling
+#### File and input requirements
 
-The [disk scheduling program](os_concepts/scheduling/disk_scheduling/disk_scheduling.c) compares FCFS, SSTF, SCAN, C-SCAN, LOOK and C-LOOK. Enter the number of requests, the request sequence and the initial head position. The program reports total head movement for each policy.
+- `1A.c` reads `file1.txt` and `file2.txt` from the working directory. Create both before running it.
+- Run the readers-writers examples in a scratch directory. Reader preference appends to `file.txt`, while writer preference clears it at startup.
+- Use Ctrl+C to stop `pipe.c` and the writer-preference example. Both run continuously.
 
-### Deadlock avoidance
+To compile all 31 programs and run the [regression checks](tests/regression.py), use `python3 tests/regression.py` from the repository root. Python 3 is only needed for testing.
 
-[Banker's algorithm](os_concepts/deadlock_management/bankers_algorithm.c) uses the current allocation, maximum demand and available resources to find safe completion sequences.
+## Concepts Covered
 
-```bash
-gcc -Wall -Wextra os_concepts/deadlock_management/bankers_algorithm.c -o banker.out
-./banker.out
-```
-
-Run `./banker.out --request` to check a specific resource request. Start with a small number of processes because the number of possible safe sequences can grow quickly.
-
-## Notes on running the examples
-
-- Output order can vary between runs when processes or threads execute concurrently.
-- Use a scratch directory for file-based examples. The writer-preference program clears `file.txt` when it starts.
-- Use Ctrl+C to stop continuous examples such as the unnamed pipe chat and writer-preference simulation.
-
-## Regression tests
-
-```bash
-python3 tests/regression.py
-```
-
-The test suite compiles all 31 programs in a temporary directory and checks selected scheduling, resource allocation, file, FIFO and synchronization cases.
-
-## Contributing
-
-Suggestions, corrections and new examples are welcome. Please include a small test case and the expected behavior with your pull request.
+- **[Process Management](os_concepts/process_management/)** covers process creation with `fork()`, program replacement with `execl()`, parent-child relationships, process IDs and `wait()`.
+- **[Thread Management](os_concepts/thread_management/)** covers `pthread_create()`, `pthread_join()`, passing arguments and collecting return values.
+- **[Synchronization](os_concepts/synchronization/)** explores race conditions, mutexes and semaphores through shared counters, Dining Philosophers, Producer-Consumer and both reader and writer preference.
+- **[Inter-Process Communication](os_concepts/inter_process_communication/pipes/)** demonstrates two-way communication using two unnamed pipes and communication between separate programs using a named pipe (FIFO).
+- **[CPU Scheduling](os_concepts/scheduling/cpu_scheduling/)** compares FCFS, non-preemptive SJF and Round Robin. The separate priority scheduler runs the ready process with the lowest priority number first.
+- **[Disk Scheduling](os_concepts/scheduling/disk_scheduling/)** compares total head movement for FCFS, SSTF, SCAN, C-SCAN, LOOK and C-LOOK. Use cylinder numbers from 0 to 199.
+- **[Deadlock Management](os_concepts/deadlock_management/)** uses Banker's algorithm to list safe completion sequences. Run the executable with `--request` to evaluate one resource request instead. Enter the zero-based process index and request vector after the allocation, maximum demand and available resources.
 
 ## License
 
-This project is available under the [MIT License](LICENSE).
+This project is distributed under the [MIT License](LICENSE).
+
+## Author
+
+**PS**
+
+## Acknowledgements
+
+Thank you to my instructors for their guidance, the authors of the textbooks and online resources I learned from, and the open-source community behind tools such as GCC and Git.
